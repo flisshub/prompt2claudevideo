@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Slide Emas</title><style>
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0a0b10}
+.sl{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+.sl img{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 50%}
+#flare{position:absolute;top:-200px;width:260px;height:2400px;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,236,170,0),rgba(255,236,170,.55),rgba(255,236,170,0));mix-blend-mode:screen;opacity:0;pointer-events:none}
+#fx{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:screen}
+#bar{position:absolute;left:90px;top:28px;width:900px;height:6px;border-radius:3px;background:rgba(0,0,0,.18)}
+#barf{height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#B8892B,#F4D982)}
+</style></head><body><div id="stage">
+<div id="slides"></div><canvas id="fx" width="1080" height="1920"></canvas><div id="flare"></div>
+<div id="bar"><div id="barf"></div></div></div>
+<script>
+const STARTS=[0,5,11,18,25],DUR=32,TR=0.55;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=p=>1-Math.pow(1-p,3);
+const $=s=>document.querySelector(s);
+const els=[1,2,3,4,5].map(i=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<img src="img/s${i}.png">`;$('#slides').appendChild(d);return d});
+function rnd(n){const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+function render(t){
+ const cx=$('#fx').getContext('2d');cx.clearRect(0,0,1080,1920);
+ let idx=0;STARTS.forEach((s,i)=>{if(t>=s)idx=i});
+ els.forEach((d,i)=>{
+  const a=STARTS[i],b=i<4?STARTS[i+1]:DUR;
+  const img=d.firstChild;let show=false,x=0,op=1;
+  if(i===idx){show=true}
+  // incoming: slide in from right during first TR of slide idx
+  if(i===idx&&i>0){const p=eo(clamp((t-a)/TR));x=(1-p)*1080;}
+  // outgoing prev slide moves left with parallax
+  if(i===idx-1){const p=eo(clamp((t-STARTS[idx])/TR));if(p<1){show=true;x=-p*360;op=1-p*.5}}
+  d.style.display=show?'block':'none';d.style.transform=`translateX(${x}px)`;d.style.opacity=op;
+  const l=clamp((t-a)/(b-a));img.style.transform=`scale(${1+0.04*l})`;
+ });
+ // flare sweep at each slide start
+ const fl=$('#flare');const q=clamp((t-STARTS[idx])/1.1);
+ fl.style.left=(-300+q*1600)+'px';fl.style.opacity=(q>0&&q<1)?0.9*Math.sin(q*Math.PI):0;
+ // gold dust
+ for(let i=0;i<46;i++){const sp=18+rnd(i)*40,x=(rnd(i+9)*1080+Math.sin(t*.7+i)*30)%1080,y=1920-((t*sp+rnd(i+3)*1920)%1960),r=1.5+rnd(i+5)*3.2;
+  const al=.35+.4*Math.sin(t*2+i);const g=cx.createRadialGradient(x,y,0,x,y,r*3);g.addColorStop(0,`rgba(255,224,130,${al})`);g.addColorStop(1,'rgba(255,224,130,0)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*3,0,7);cx.fill()}
+ $('#barf').style.width=(t/DUR*100)+'%';
+}
+window.render=render;render(0);
+</script></body></html>
